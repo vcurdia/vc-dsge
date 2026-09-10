@@ -381,7 +381,9 @@ classdef Model < matlab.mixin.Copyable
         function save(obj)
             load(obj.Name)
             model = obj;
-            save(obj.Name)
+            clear obj
+            save(model.Name)
+            obj = model;
         end
 
     end %methods

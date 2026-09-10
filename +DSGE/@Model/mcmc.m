@@ -57,7 +57,6 @@ end
 %% Preparations
 if isempty(obj.Post.MCMCStage), obj.Post.MCMCStage = 1; end
 fprintf('\nGenerating MCMC Sample %.0f\n',obj.Post.MCMCStage)
-obj.save
 
 pIdx = obj.Post.EstimateIdx;
 
@@ -102,6 +101,9 @@ for jChain=1:op.NChains
         '%s-mcmc-%.0f-chain-%.0f',obj.Name,obj.Post.MCMCStage,jChain);
 end
 obj.Post.MCMCSample.FileNameRedux = [];
+
+%% save in case need to resume half way
+obj.save
 
 %% create MCMC chains
 opChain.Augment = op.Augment;
