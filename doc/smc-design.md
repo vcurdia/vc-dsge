@@ -19,9 +19,11 @@ later and executed directly.
 - **Validate against:** the bundled **`example/mydsge`** model (18 params, 3
   observables) — small and fast — before running on the heavy
   `perceived-policy-rule` specs.
-- **Only intrusive change to existing code:** a **backward-compatible split of
-  `postlpdf`** so the likelihood and prior can be evaluated separately (SMC
-  tempers the likelihood only). Everything else is purely additive.
+- **No change to existing code.** The likelihood/prior separation SMC needs is
+  provided by a new `loglh` helper; SMC calls `priorlpdf`+`loglh` directly.
+  `postlpdf.m` is left untouched so the running jobs cannot be affected. (An
+  optional backward-compatible `postlpdf` refactor to remove the duplicated
+  filter loop can happen later — see §4.2.) Everything is purely additive.
 - **Julia vs MATLAB:** decided to stay in MATLAB and add SMC here. Julia was
   considered and set aside (see §6). The two decisions are orthogonal; SMC
   delivers the robustness/parallel-scaling wins without the migration risk.
@@ -138,22 +140,28 @@ trace-plot, or R-hat-over-time question. Instead:
 - **Only touch to shared, in-use code:** backward-compatible `postlpdf` split.
   Must not disrupt any running estimation.
 
-### 4.2 The one existing-code change — split `postlpdf`
+### 4.2 Likelihood/prior separation — PURELY ADDITIVE (postlpdf untouched)
 
-`postlpdf.m` currently computes `p = priorlpdf(x)` (line 26) then adds the
-Kalman likelihood into the same `p` (lines 42–52). SMC tempers only the
-likelihood: `phi*loglik + logprior`. So the two pieces must be available
-separately.
+SMC tempers only the likelihood: `phi*loglik + logprior`, so it needs the prior
+and likelihood separately. `postlpdf.m` computes them fused.
 
-Backward-compatible approach:
+**Decision (2026-09-25): do NOT modify `postlpdf.m`.** While the four project
+estimations are running, editing `postlpdf` is an avoidable risk — MATLAB
+reloads changed `.m` files on the next call, so any subtle error would corrupt a
+live run. Instead the separation is achieved purely additively:
 
-- Factor the Kalman filter loop into a helper `loglh(obj,x,Mats)` returning the
-  log-likelihood alone.
-- Add an option to `postlpdf`, e.g. `op.ReturnParts = 0` (default). When 0,
-  behavior and signature are **unchanged** (returns fused scalar `logprior +
-  loglik`). When 1, returns `[logprior, loglik]`.
-- Existing callers (`mcmcchain`, `calibratemcmc`, `maxpost`) use the old
-  signature → old behavior. **Zero risk to running jobs.**
+- New helper **`loglh(obj,x,op)`** — the Kalman likelihood alone (a copy of the
+  filter loop from `postlpdf`, byte-for-byte in the arithmetic, with the same
+  `(2*pi)` normalization). Can optionally reuse a precomputed `Mats`.
+- SMC code (`smc.m` init, `smcmutate.m`) evaluates the tempered target as
+  `priorlpdf(expandparam(x)) + phi*loglh(expandparam(x))` directly. It never
+  calls a modified `postlpdf`.
+- `postlpdf.m` is left exactly as-is. **Zero possibility of affecting the
+  running jobs or the standard MCMC path.**
+
+Optional later cleanup (after the jobs finish and validation passes): refactor
+`postlpdf` to call `loglh` internally (with a backward-compatible `ReturnParts`
+option) to remove the duplicated filter loop. Not required for SMC to work.
 
 ### 4.3 New files (all additive, in `+DSGE/@Model/`)
 

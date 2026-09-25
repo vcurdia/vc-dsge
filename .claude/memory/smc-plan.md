@@ -1,14 +1,25 @@
 ---
 name: smc-plan
-description: Planned (not yet coded) SMC posterior sampler for vc-dsge; full design in doc/smc-design.md
+description: SMC posterior sampler for vc-dsge — UNVALIDATED first draft written 2026-09-25; full design in doc/smc-design.md
 metadata:
   type: project
 ---
 
-**Planned work — NO code written yet (as of 2026-09-25).** Add a Sequential
-Monte Carlo (SMC) posterior sampler to vc-dsge as a drop-in alternative to the
-RWMH/MCMC estimator. Motivation: irregular (cliff-shaped / multimodal)
-posteriors and millions-of-draws cost in the `perceived-policy-rule` project.
+**Status update (2026-09-25, overnight): a full first DRAFT of the SMC code is
+written but NOT YET RUN/VALIDATED.** See `doc/smc-overnight-notes.md` for the
+handoff (what was written, assumptions, TODOs before running). Files ADDED (all
+new, nothing existing modified): `loglh.m`, `smcmutate.m`, `smc.m`,
+`smcdiagnostics.m`. **`postlpdf.m` was deliberately left UNCHANGED** — to avoid
+any risk to the four running jobs, SMC calls `priorlpdf`+`loglh` directly rather
+than a refactored `postlpdf`. (An optional backward-compatible `ReturnParts`
+refactor of `postlpdf` can be done later once jobs finish.) Next step is
+validation on `example/mydsge` (Phase 5), which requires running MATLAB — not
+yet done.
+
+**Original plan.** Add a Sequential Monte Carlo (SMC) posterior sampler to
+vc-dsge as a drop-in alternative to the RWMH/MCMC estimator. Motivation:
+irregular (cliff-shaped / multimodal) posteriors and millions-of-draws cost in
+the `perceived-policy-rule` project.
 
 **The full design, rationale, diagnostics spec, effort estimate, and the
 Julia-vs-MATLAB discussion live in `doc/smc-design.md` in this repo. Read that
