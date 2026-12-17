@@ -4,6 +4,16 @@ Object-oriented MATLAB toolbox to simulate and estimate DSGE models, including
 Bayesian estimation via MCMC. Central class: `DSGE.Model` (in `+DSGE/@Model/`).
 See `README.md` for setup, dependencies, and the class overview.
 
+## Branch `redesign-projections-regimes` (current work on this branch)
+
+This checkout is the redesign worktree (`~/matlab/vc-dsge-redesign`). The
+work is the projections + regimes redesign of vc-dsge (and
+`perfectforesightree` in vc-tools). **Read `doc/redesign-progress.md` first**,
+then `doc/redesign-projections-regimes.md` (design, naming convention,
+compatibility rules, work packages). Never edit the main checkouts
+`~/matlab/vc-dsge` / `~/matlab/vc-tools`, and never merge or push `main`.
+Update, commit and push the progress file at every stopping point.
+
 ## Project memory
 
 Durable memory lives in `.claude/memory/` (git-tracked). Start by reading
