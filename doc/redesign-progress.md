@@ -11,7 +11,9 @@ before stopping.**
   `~/matlab/vc-dsge` and `~/matlab/vc-tools` must stay on `main`; never edit
   them.
 - Start the Claude session in `~/matlab/vc-dsge-redesign`, then
-  `/add-dir ~/matlab/vc-tools-redesign ~/unrestricted/perceived-policy-rule ~/unrestricted/sim-scenarios`.
+  `/add-dir ~/notes/unrestricted ~/unrestricted/perceived-policy-rule ~/unrestricted/sim-scenarios`
+  (`~/matlab/vc-tools-redesign` is no longer needed: `perfectforesightree`
+  moved into vc-dsge on 2026-12-17).
 - MATLAB: `matlab -nodisplay -nosplash -batch "..."`. For redesign tests, call
   the project's `setpath`, then `test/redesign/setpath_redesign.m`, in a fresh
   session. For WP0 fixtures, use the main path only (the project's
@@ -23,7 +25,7 @@ before stopping.**
 |---|---|---|
 | setup | done 2026-12-17 | branches, worktrees, design doc, progress file, `test/redesign/setpath_redesign.m` |
 | 0 fixtures | not started | MATLAB works (license fixed 2026-12-17) |
-| 1 perfectforesightree | not started | vc-tools; can run in parallel (background agent) |
+| 1 perfectforesightree | not started | now in vc-dsge (`perfectforesightree.m`, repo root), moved from vc-tools on `main` 2026-12-17; can run in parallel (background agent) |
 | 2 staged solveree | not started | |
 | 3 kalmanfilter | not started | |
 | 4 projections | not started | finalize the declaration API first (design §6.3) |
@@ -48,9 +50,22 @@ before stopping.**
    list and generating script). Start with `example/mydsge`, then
    perceived-policy-rule `nk1yjtbl` SPFCPI (spec and estdraws), then the
    sim-scenarios spec.
-2. WP1 in the background (vc-tools worktree), WP2 in the foreground.
+2. WP1 in the background (`perfectforesightree.m` in vc-dsge), WP2 in the
+   foreground.
 
 ## Log
 - 2026-12-17: setup. Branches created from `main` (vc-dsge `a72dd06`,
   vc-tools `9bde155`); design and progress docs written; MATLAB license
   blocker found; it was fixed the same day and verified.
+- 2026-12-17: moved `perfectforesightree.m` from vc-tools into vc-dsge, on
+  `main` in both repos, at Vasco's explicit request (a deliberate exception
+  to "never edit main"). Why: it was the only vc-tools file the redesign
+  touches, and its only callers are DSGE simulation code; with it in
+  vc-dsge, WP1 and WP5 live in one repo and branch. Code unchanged (a help
+  history line only); vc-tools keeps a frozen `perfectforesightree_old.m`
+  with a renamed function, so nothing is shadowed. Checked: all 25 callers
+  under `~/unrestricted` use sim setpaths that add both vc-dsge and
+  vc-tools; MATLAB resolves each name to one file. Pushed vc-dsge first
+  (`aafb94e`) then vc-tools (`d1c4833`), so the function was never absent.
+  Merged `main` into both redesign branches. WP0 fixtures from `main` are
+  unaffected (same code). Merge caveat: none now — it's already on `main`.

@@ -7,8 +7,8 @@ See `README.md` for setup, dependencies, and the class overview.
 ## Branch `redesign-projections-regimes` (current work on this branch)
 
 This checkout is the redesign worktree (`~/matlab/vc-dsge-redesign`). The
-work is the projections + regimes redesign of vc-dsge (and
-`perfectforesightree` in vc-tools). **Read `doc/redesign-progress.md` first**,
+work is the projections + regimes redesign of vc-dsge (including
+`perfectforesightree.m`, moved here from vc-tools on 2026-12-17). **Read `doc/redesign-progress.md` first**,
 then `doc/redesign-projections-regimes.md` (design, naming convention,
 compatibility rules, work packages). Never edit the main checkouts
 `~/matlab/vc-dsge` / `~/matlab/vc-tools`, and never merge or push `main`.

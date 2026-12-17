@@ -6,7 +6,7 @@ metadata:
 ---
 
 **Decided 2026-12-17 (Vasco).** Do the vc-dsge redesign once, on branch
-`redesign-projections-regimes` (also in vc-tools, for `perfectforesightree`),
+`redesign-projections-regimes` (also in vc-tools, but see below),
 in worktrees `~/matlab/vc-dsge-redesign` and `~/matlab/vc-tools-redesign`.
 The main checkouts serve live projects (the HPC runs sim-scenarios on
 `main`), so they stay untouched.
@@ -14,6 +14,11 @@ The main checkouts serve live projects (the HPC runs sim-scenarios on
 The design is in `doc/redesign-projections-regimes.md` and the status and
 next steps are in `doc/redesign-progress.md`. The motivating discussion is in
 Vasco's notes, `journal/2026-12-17-vc-dsge-redesign-projections-and-regimes.org`.
+
+**2026-12-17: `perfectforesightree.m` moved to the vc-dsge repo root** (on
+`main` in both repos, at Vasco's request; vc-tools keeps a frozen
+`perfectforesightree_old.m`). All redesign code, WP1 included, is now in
+vc-dsge; the vc-tools branch carries no code work.
 
 **Binding naming rule:** a variable in an equation ends in exactly one of
 `_t`/`_tL`/`_tF`. Qualifiers go in the name (`xp_tF`, `pif4p_t`), never

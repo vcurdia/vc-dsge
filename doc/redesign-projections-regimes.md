@@ -1,6 +1,10 @@
 # vc-dsge redesign: projections and regimes
 
 **Branch:** `redesign-projections-regimes`, in both `vc-dsge` and `vc-tools`.
+**2026-12-17 update:** `perfectforesightree.m` moved from vc-tools to the
+vc-dsge repo root, on `main` in both repos (code unchanged; vc-tools keeps a
+frozen `perfectforesightree_old.m`). So all redesign code work, WP1
+included, is now in vc-dsge; the vc-tools branch carries no code changes.
 **Worktrees on Vasco's workstation:** `~/matlab/vc-dsge-redesign` and
 `~/matlab/vc-tools-redesign`. The main checkouts `~/matlab/vc-dsge` and
 `~/matlab/vc-tools` stay on `main` and are used by every live project.
@@ -83,7 +87,7 @@ quantities are built.
 A regime is the same `StateVar` with some `StateEq` replaced. With a known
 regime sequence and a terminal (absorbing) regime solved by gensys, the
 time-varying solution comes from the backward recursion in
-`vc-tools/perfectforesightree.m`. The ELB is an endogenous regime sequence,
+`perfectforesightree.m` (vc-dsge root; in vc-tools until 2026-12-17). The ELB is an endogenous regime sequence,
 found by guess-and-verify.
 
 ## 3. Naming convention (Vasco, binding)
@@ -140,7 +144,7 @@ suffix. So there are no tokens like `x_tS`.
 - `DSGE.Model` is a handle class (`matlab.mixin.Copyable`) with public
   properties. `mats` stores a handle to a *named* function, which survives
   `save`/`load` and `parfor`.
-- `perfectforesightree` (vc-tools):
+- `perfectforesightree` (vc-dsge root since 2026-12-17; formerly vc-tools):
   - it uses `eval` for 5 matrices per period, and `pinv(Gamma0)` per period;
   - it always recurses over the full horizon;
   - it takes `REEend` (the terminal solution) as input, so gensys is already
@@ -256,7 +260,7 @@ model.Projections = {...
   **anticipated** change at T (backward recursion over the whole path) vs an
   **unanticipated** one (the baseline until T, then the new solution). A
   parameter change at T needs only `mats(x_alt)`.
-- `perfectforesightree` speed-ups (vc-tools, WP1), same outputs:
+- `perfectforesightree` speed-ups (WP1, in vc-dsge), same outputs:
   - no `eval`;
   - an LU solve (`\`) instead of `pinv` (decide whether to warn on near
     singularity);
@@ -279,12 +283,12 @@ model.Projections = {...
 | WP | Content | Repo | Tests (pass criteria) |
 |---|---|---|---|
 | 0 | Fixtures from `main`: `postlpdf`/`loglh` on 200 prior + 200 posterior draws, `dksmoother` (fixed seed), generated `mats_*.m`, `perfectforesightree` / ELB paths, for `example/mydsge`, perceived-policy-rule `nk1yjtbl` (SPFCPI), and one sim-scenarios spec. Record the commit hashes. | vc-dsge `test/redesign/` | fixtures saved and documented |
-| 1 | `perfectforesightree` speed-ups | vc-tools | REE sequences equal to 1e-10; ELB paths identical; timing table |
+| 1 | `perfectforesightree` speed-ups | vc-dsge (moved from vc-tools 2026-12-17) | REE sequences equal to 1e-10; ELB paths identical; timing table |
 | 2 | Staged `solveree` + Pre/PostSolveFcn | vc-dsge | P1: fixtures bitwise identical (`postlpdf`, `loglh`, `dksmoother`, `irf`); old `.mat` models load |
 | 3 | `kalmanfilter` method; `postlpdf` = prior + `loglh`; vendored kf | vc-dsge | P1 bitwise; SMC example still runs |
 | 4 | Projections in genmats + presolve/postsolve | vc-dsge | P0: byte-identical mats files for existing setups; P2: off-equilibrium G^S_1 check against a direct solve or a long perfect-foresight path; P3: closed-form switched-regime example; P4: chi=0 equals the model without projections; P5: chi=1 equals one step of the switched solution; P6: projection H rows equal the explicit forecast chains (e.g. pif1..4) to 1e-10 |
-| 5 | Regimes by label + `pfsim` | vc-dsge (+vc-tools) | reproduce the sim-scenarios ELB paths from WP0; a regime-declared ELB equals the hand-built one |
-| 6 | Docs + examples (`doc/`, README, `example/`) | both | the examples run |
+| 5 | Regimes by label + `pfsim` | vc-dsge | reproduce the sim-scenarios ELB paths from WP0; a regime-declared ELB equals the hand-built one |
+| 6 | Docs + examples (`doc/`, README, `example/`) | vc-dsge | the examples run |
 | 7 | Merge and adopt: perceived-policy-rule `nk1yjtrs`, then sim-scenarios `ModelSim` → `pfsim` | projects | all WP0 checks on all 3 projects; merge only when Vasco says so and no jobs are running |
 
 Stop at the end of every WP: tests pass, the progress file is updated, the
@@ -309,7 +313,9 @@ branch is committed and pushed.
 
 ## 9. Agents
 - Main session: implements WP2 → WP3 → WP4 → WP5, which share files.
-- Parallel: WP1 (vc-tools) as a background agent in its own worktree.
+- Parallel: WP1 (`perfectforesightree.m`, vc-dsge root) as a background
+  agent. It touches only that file and its tests, so it doesn't collide
+  with WP2–WP5 (use its own worktree or coordinate commits).
 - After each WP: an independent reviewer agent gets the diff plus this
   document (not the implementer's conclusions) and checks for bugs and
   compatibility breaks.
