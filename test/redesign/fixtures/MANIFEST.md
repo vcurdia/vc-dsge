@@ -62,6 +62,32 @@ Observations:
 
 Not yet generated.
 
-## sim-scenarios ELB (`sim/makesim.m` with `CheckELB = 1`)
+## sim-scenarios ELB (`fixtures/simscen/`)
 
-Not yet generated.
+Generated 2026-12-17 with the same main commits as mydsge (vc-dsge
+`aafb94e`, vc-tools `d1c4833`, sims `ff277d7`); sim-scenarios
+`b9b3fdfa07ad614b55cef5870b95280d8b1cf1ae` (clean). `which` checked:
+`DSGE.Model` and `perfectforesightree` from `~/matlab/vc-dsge` (main).
+
+How it was made: copied sim-scenarios `sim/`, `estimation-results/` and
+`data/` to `test/redesign/work/simscen/` (gitignored), and ran
+`makesim_wp0.m` there (`matlab -batch makesim_wp0`, 26 s). That driver is
+`sim/makesim.m` at that commit with two edits: `sim.CheckELB = 1;` after
+`addaltpol`, and right after `sim.run` it saves the results and returns (no
+plots or reports). A copy of the driver is in this folder.
+
+Settings (from makesim.m): EstName `nk1y-rn-cpih-rf4SEP-1987q1-2019q4`,
+`Dist = 'PostMedian'`, `NDraws = 1`, ELB 0.1, policies `data`, `opt`,
+`rulenorn`, `rulern`; ForecastHorizon 2030q4, ShockHorizon 2027q1,
+PolStart 2007q1. Data `data-1987q1-2025q4.csv` (UR, URNAT set to NaN).
+
+Files:
+- `wp0_simscen_fixture.mat` (4.5 MB): struct `fx` with `States`
+  (63 x 176 x 4 policies), `RegIdx`, `ELBCheck`, `IRF`, `SDecomp`,
+  `WelfareCE`, `WelfarePiE`, `Variance`, `WelfareStatesCE`, `PolCheck`,
+  `EstDraws`, `PolList`, `VarNames`, `ELB`, `CheckELB`.
+- `makesim_wp0.m`: the driver used.
+
+Observations: the ELB binds for all three non-data policies, in several
+spells: `opt` 19 periods (t=14..60), `rulenorn` 38 (t=11..62), `rulern`
+6 (t=18..54). `ELBCheck` = 1 for all.
