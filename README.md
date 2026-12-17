@@ -81,6 +81,10 @@ work:
   `calibratemcmc`, `loadmcmcdraws`
 - **Output** — `figpanels`
 
+Perfect-foresight regime sequences (e.g. the ELB) are solved by the
+top-level function `perfectforesightree.m` (moved here from vc-tools on
+2026-12-17; vc-tools keeps a frozen `perfectforesightree_old.m`).
+
 A model need not be estimated; it can be a simple parameterized model used only
 for simulation.
 
