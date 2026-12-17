@@ -24,7 +24,7 @@ before stopping.**
 | WP | Status | Notes |
 |---|---|---|
 | setup | done 2026-12-17 | branches, worktrees, design doc, progress file, `test/redesign/setpath_redesign.m` |
-| 0 fixtures | not started | MATLAB works (license fixed 2026-12-17) |
+| 0 fixtures | in progress | mydsge done 2026-12-17 (`test/redesign/fixtures/MANIFEST.md`); next perceived-policy-rule `nk1yjtbl` SPFCPI, then sim-scenarios ELB |
 | 1 perfectforesightree | not started | now in vc-dsge (`perfectforesightree.m`, repo root), moved from vc-tools on `main` 2026-12-17; can run in parallel (background agent) |
 | 2 staged solveree | not started | |
 | 3 kalmanfilter | not started | |
@@ -48,6 +48,11 @@ before stopping.**
 - WP0 ELB fixture: sim-scenarios `sim/makesim.m` as it is now, with
   `sim.CheckELB = 1` set only in a scratch copy; outputs under the
   gitignored `test/redesign/work/`.
+
+## Found along the way (don't fix inside a compatibility WP)
+- `solveree.m`: with `KFInitState` set, the value goes to a local `s00`
+  instead of `KF.s00`, so it is ignored (and `KF.s00` is never set). Fix
+  only as a deliberate, separately tested change.
 
 ## Next steps
 1. WP0, generating fixtures from `main`
@@ -74,3 +79,9 @@ before stopping.**
   (`aafb94e`) then vc-tools (`d1c4833`), so the function was never absent.
   Merged `main` into both redesign branches. WP0 fixtures from `main` are
   unaffected (same code). Merge caveat: none now — it's already on `main`.
+- 2026-12-17: WP0 mydsge fixtures done. Ran main's `setupdsge` +
+  `estimatedsge` unchanged in `test/redesign/work/mydsge-main` (51 min;
+  stage-2 R-hat up to 1.14), then `test/redesign/wp0_mydsge_fixtures.m`
+  (404 draws: postlpdf, priorlpdf, loglh, solveree x2, dksmoother, irf,
+  perfectforesightree ELB cases A/B). Found: prior+loglh differs from
+  postlpdf by up to 1.5e-11 (summation order), confirming rule 4.
