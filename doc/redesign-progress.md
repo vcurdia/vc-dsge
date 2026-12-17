@@ -40,9 +40,14 @@ before stopping.**
   `perfectforesightree` to the worktrees.)
 
 ## Open questions for Vasco
-- An `ObsEq.R` measurement-error matrix in the Kalman filter (WP3), or keep
-  measurement errors as states?
-- Which sim-scenarios spec and `ModelSim` run to use for the WP0 ELB fixture.
+- None.
+
+## Decisions (2026-12-17)
+- Measurement errors stay as states, no `ObsEq.R` (WP3). A possible future
+  rework to take them out of the states is noted in design §6.2.
+- WP0 ELB fixture: sim-scenarios `sim/makesim.m` as it is now, with
+  `sim.CheckELB = 1` set only in a scratch copy; outputs under the
+  gitignored `test/redesign/work/`.
 
 ## Next steps
 1. WP0, generating fixtures from `main`

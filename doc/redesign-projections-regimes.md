@@ -199,9 +199,21 @@ Mats = obj.fullsolution(Mats);    % gbar, g1, g2
 - `[lh,stt,sigtt] = obj.kalmanfilter(Mats,data,op)`.
 - `loglh` calls it, and `postlpdf` = prior + `loglh`, keeping the summation
   order (rule 4).
-- Open question for Vasco: an optional diagonal `ObsEq.R`
-  measurement-error matrix (default zero), so survey measurement errors
-  don't each need a state.
+- **Decided (Vasco, 2026-12-17): measurement errors stay as states; no
+  `ObsEq.R` in this redesign.** Reason: `R` is not a filter-only change.
+  `dksmoother` assumes no measurement noise (`Ft = Ht*P*Ht'`, draws only
+  structural shocks), `kf` from `sims/kf` has no `R` argument, and
+  `states`/`sd` read measurement errors from `draw.StateVar`/`ShockVar`.
+  An `R` would need a vendored filter, a reworked smoother (`F = HPH'+R`,
+  simulated measurement noise in the DK draw, smoothed measurement errors
+  as a separate output) and new terms in `states`/`sd`, for the gain of a
+  smaller state vector.
+- **Possible future rework (not in this redesign):** move measurement errors
+  out of the states via an optional `ObsEq.R` (empty default = today's
+  behaviour, bitwise). Scope: the KF method (6.2), `dksmoother`, `states`,
+  `sd`, and the ME declarations in specs. Worth it if state dimension
+  becomes the bottleneck (e.g. many survey observables with ME). Keep the
+  `kalmanfilter` interface able to take an `R` later.
 
 ### 6.3 Projections (Tier 2, part 1)
 Declarations in the setup (API to finalize at the start of WP4; this is the
