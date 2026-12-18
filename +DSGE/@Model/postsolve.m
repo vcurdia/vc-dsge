@@ -10,8 +10,10 @@ function Mats = postsolve(obj,x,Mats,op)
 % PostSolveFcn: name (char) of a function with signature
 %     Mats = f(obj,x,Mats,op)
 % Empty (default) = no-op. The hook may set Mats.Status = 0 to reject the
-% draw. It is an error for the hook to change REE or StateEq, or the size
-% of any ObsEq/AuxEq matrix.
+% draw. It is an error (a programming bug; it stops the run) for the hook
+% to change REE or StateEq, or the size/class/realness of any ObsEq/AuxEq
+% matrix. ObsEq/AuxEq are re-checked for NaN/Inf (Status = 0). The hook
+% must not modify obj (changes would stay on parfor workers).
 %
 % See also: DSGE.Model.solveree, DSGE.Model.presolve
 %
@@ -32,7 +34,11 @@ if ~isequal(sz,matsizes(Mats))
     error('DSGE:postsolve:size',...
           'PostSolveFcn %s changed the size of the model matrices.',obj.PostSolveFcn)
 end
-if ~Mats.Status && op.Verbose
-    fprintf(op.FID,'Warning: %s\n',Mats.StatusMessage);
+if ~Mats.Status
+    if op.Verbose
+        fprintf(op.FID,'Warning: %s\n',Mats.StatusMessage);
+    end
+    return
 end
+Mats = checkobsfinite(Mats,op);
 end

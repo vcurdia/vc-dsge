@@ -33,7 +33,7 @@ function [lh,Mats,StateVartt,SIGtt] = loglh(obj,x,varargin)
 %     model solves.
 %
 % See also:
-% DSGE.Model, postlpdf, solveree
+% DSGE.Model, postlpdf, solveree, kalmanfilter
 %
 % ...........................................................................
 %
@@ -68,27 +68,6 @@ if ~Mats.Status
     return
 end
 
-%% Kalman Filter
-lh = 0;
-stt = Mats.KF.s00;
-sigtt = Mats.KF.sig00;
-StateVartt = zeros(obj.StateVar.N,obj.Data.T);
-SIGtt = zeros(obj.StateVar.N,obj.StateVar.N,obj.Data.T);
-DataDetrended = obj.Data.Values-Mats.KF.ObsVarBar';
-for t=1:obj.Data.T
-    idxNoNaN = ~isnan(DataDetrended(t,:));
-    [stt,sigtt,lht,ObsVarhat] = kf(DataDetrended(t,idxNoNaN)',...
-                                  Mats.ObsEq.H(idxNoNaN,:),stt,sigtt,...
-                                  Mats.REE.G1,Mats.REE.G2);
-    if t>obj.Data.NPreSample
-        lh = lh + lht*[1;1];
-    end
-    StateVartt(:,t) = stt;
-    SIGtt(:,:,t) = sigtt;
-end
-
-%% Add normalization (same as postlpdf)
-lh = lh - sum(sum(~isnan(obj.Data.Values(obj.Data.NPreSample+1:obj.Data.T,:))))...
-     /2*log(2*pi);
-
+%% Kalman filter (redesign WP3: the loop now lives in kalmanfilter)
+[lh,StateVartt,SIGtt] = obj.kalmanfilter(Mats,obj.Data);
 end

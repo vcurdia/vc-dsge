@@ -2,7 +2,7 @@ function wp2_check_stages()
 
 % wp2_check_stages
 %
-% WP2 tests of the staged solveree and its hooks, on mydsge (the WP0 work
+% WP2 tests of the staged solveree and its hooks (and WP3 kalmanfilter), on mydsge (the WP0 work
 % copy). The bitwise compatibility of solveree itself is check_wp0's job.
 %
 % Usage (fresh session):
@@ -80,6 +80,32 @@ t('postsolve reject: Status 0, REE present, no KF',...
 mc.PostSolveFcn = 'wp2hook_touchree';
 t('postsolve editing REE: error DSGE:postsolve:ree',...
   throws(@() mc.solveree(x),'DSGE:postsolve:ree'));
+
+mc.PostSolveFcn = 'wp2hook_obsnan'; m = mc.solveree(x);
+t('postsolve NaN in ObsEq.H: Status 0, ObsEq message',...
+  m.Status==0 && contains(m.StatusMessage,'ObsEq.H'));
+mc.PostSolveFcn = 'wp2hook_complex';
+t('postsolve complex ObsEq.H: error DSGE:postsolve:size',...
+  throws(@() mc.solveree(x),'DSGE:postsolve:size'));
+mc.PostSolveFcn = '';
+mc.PreSolveFcn = @wp2hook_reject;
+t('PreSolveFcn is char: a function handle becomes its name',...
+  ischar(mc.PreSolveFcn) && strcmp(mc.PreSolveFcn,'wp2hook_reject'));
+mc.PreSolveFcn = '';
+
+% 7. WP3 kalmanfilter
+lp = model.priorlpdf(x);
+t('kalmanfilter(LH0=prior,KeepStates=0) == postlpdf bitwise',...
+  isequaln(model.kalmanfilter(m0,[],'LH0',lp,'KeepStates',0),model.postlpdf(x)));
+[l1,S1,P1] = model.kalmanfilter(m0);
+[l2,~,S2,P2] = model.loglh(x);
+t('loglh == kalmanfilter (lh and filtered states) bitwise',...
+  isequaln(l1,l2) && isequaln(S1,S2) && isequaln(P1,P2));
+t('kalmanfilter KeepStates=0: same lh, no states',...
+  isequaln(model.kalmanfilter(m0,[],'KeepStates',0),l1) && size(S1,2)==model.Data.T);
+t('stage methods are Hidden',...
+  ~ismember('evalmats',methods(model)) && ismember('evalmats',methods(model,'-full')) || ...
+  ~ismember('evalmats',methods(model)));
 
 % 6. failing draw (indeterminate, edge case 1) returns after gensys
 m = model.solveree(F.X(:,401));

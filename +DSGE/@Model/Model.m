@@ -245,8 +245,10 @@ classdef Model < matlab.mixin.Copyable
         % gensys and may edit StateEq/ObsEq/AuxEq rows; PostSolveFcn runs
         % after gensys and may edit only ObsEq/AuxEq rows. Empty = no-op.
         % See solveree, presolve, postsolve.
-        PreSolveFcn = ''
-        PostSolveFcn = ''
+        % Hooks must not modify obj (changes would stay on parfor workers),
+        % and guard errors in presolve/postsolve signal a programming bug.
+        PreSolveFcn char = ''
+        PostSolveFcn char = ''
 %         NumSolvePrecision = 1e-6;
 %         NumSolveMaxIterations = 500;
 
@@ -396,6 +398,18 @@ classdef Model < matlab.mixin.Copyable
 
     end %methods
     
+    methods (Hidden)
+        % solveree stages (redesign WP2). Hidden: internal API, called by
+        % solveree with its full op struct (FID, Verbose, FastGensys, Div,
+        % RealSmall, UsePinv); not meant as stand-alone public methods.
+        Mats = evalmats(obj,x,op)
+        Mats = presolve(obj,x,Mats,op)
+        Mats = solvegensys(obj,Mats,op)
+        Mats = postsolve(obj,x,Mats,op)
+        Mats = kfmats(obj,Mats,op)
+        Mats = fullsolution(obj,Mats)
+    end
+
     methods(Static)
     
     end %staticmethods

@@ -26,8 +26,8 @@ before stopping.**
 | setup | done 2026-12-17 | branches, worktrees, design doc, progress file, `test/redesign/setpath_redesign.m` |
 | 0 fixtures | done 2026-12-17 | mydsge, perceived-policy-rule `nk1yjtbl` SPFCPI, sim-scenarios ELB; see `test/redesign/fixtures/MANIFEST.md`. Checks must run single-threaded |
 | 1 perfectforesightree | in progress (background agent, own worktree) | `perfectforesightree.m` at vc-dsge root; merge its branch when done |
-| 2 staged solveree | done 2026-12-17, review pending | stages `evalmats`, `presolve`, `solvegensys`, `postsolve`, `kfmats`, `fullsolution`; hooks `PreSolveFcn`/`PostSolveFcn`; check_wp0 17/17 + simscen bitwise; `wp2_check_stages` 13/13 |
-| 3 kalmanfilter | not started | |
+| 2 staged solveree | done 2026-12-17 | stages `evalmats`, `presolve`, `solvegensys`, `postsolve`, `kfmats`, `fullsolution` (Hidden); hooks `PreSolveFcn`/`PostSolveFcn` (char); independent review: no behavior difference, guard fixes applied; check_wp0 17/17 + simscen bitwise |
+| 3 kalmanfilter | done 2026-12-17 | `kalmanfilter` method (`LH0`, `KeepStates`), vendored `private/kfstep.m`; postlpdf/loglh bitwise (check_wp0 17/17); SMC smoke run identical on main and branch; `wp2_check_stages` 20/20 |
 | 4 projections | not started | finalize the declaration API first (design §6.3) |
 | 5 regimes + pfsim | not started | port the *current* `ModelSim` ELB code (check sim-scenarios commits since the WP0 fixture hash) |
 | 6 docs/examples | not started | |
@@ -50,13 +50,19 @@ before stopping.**
   gitignored `test/redesign/work/`.
 
 ## Found along the way (don't fix inside a compatibility WP)
+- `smc.m` header still mentions a `postlpdf` "ReturnParts split" that was
+  never made; it uses `loglh` + `priorlpdf`. Fix with the SMC validation.
+- README lists `sims/kf` as a dependency; since WP3 vc-dsge no longer calls
+  it (WP6: update README / example `setpath`).
 - `solveree.m`: with `KFInitState` set, the value goes to a local `s00`
   instead of `KF.s00`, so it is ignored (and `KF.s00` is never set). Fix
   only as a deliberate, separately tested change.
 
 ## Next steps
-1. WP1 (`perfectforesightree.m`, vc-dsge root) in the background, WP2
-   (staged `solveree`) in the foreground.
+1. WP1: merge the background agent's branch when it reports (review it
+   first; rerun check_wp0 + check_wp0_simscen after the merge).
+   WP4 (projections): finalize the declaration API first (design §6.3) —
+   needs Vasco's input before coding.
 2. **Every WP must pass** (fresh sessions):
    `cd test/redesign/work/mydsge-main; matlab -batch "setpath; addpath('../..'); setpath_redesign; check_wp0"`
    (17 checks, bitwise; ~5 min) and
@@ -109,3 +115,11 @@ before stopping.**
   `PreSolveFcn`/`PostSolveFcn` (empty defaults; pre may edit rows, post may
   not touch REE/StateEq; size and NaN guards). All compatibility checks
   bitwise; stage/hook tests 13/13.
+- 2026-12-17: WP2 reviewed by an independent agent: no behavior difference
+  on the no-hook path. Applied its guard suggestions: ObsEq/AuxEq NaN/Inf
+  check after hooks (Status 0), class/sparsity/realness in the layout
+  guard, hook properties typed `char` (a handle becomes its name), stage
+  methods `Hidden`, docs (hooks must not modify obj; guard errors are
+  programming bugs and stop the run). WP3 done: `kalmanfilter` with `LH0`
+  keeps postlpdf bitwise; kf vendored as `private/kfstep.m`; SMC smoke
+  (400 particles) identical on main and branch, log-MDD -399.9987448261.

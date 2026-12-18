@@ -199,9 +199,14 @@ Mats = obj.fullsolution(Mats);    % gbar, g1, g2
   existing methods.
 
 ### 6.2 Kalman filter method
-- `[lh,stt,sigtt] = obj.kalmanfilter(Mats,data,op)`.
-- `loglh` calls it, and `postlpdf` = prior + `loglh`, keeping the summation
-  order (rule 4).
+- **Done (WP3, 2026-12-17):** `[lh,StateVartt,SIGtt] =
+  obj.kalmanfilter(Mats,data,op)`, options `LH0` (accumulator start,
+  default 0) and `KeepStates` (default 1). `loglh` calls it with `LH0 = 0`;
+  `postlpdf` calls it with `LH0 = prior` and `KeepStates = 0`, so its sum
+  is `prior + lh_1 + ... - norm` as before. (`prior + loglh(x)` is *not*
+  bitwise: up to 1e-9 apart on the fixtures.) The filter step is
+  `private/kfstep.m`, a verbatim copy of `sims/kf/kf.m`, so vc-dsge no
+  longer calls `sims/kf`.
 - **Decided (Vasco, 2026-12-17): measurement errors stay as states; no
   `ObsEq.R` in this redesign.** Reason: `R` is not a filter-only change.
   `dksmoother` assumes no measurement noise (`Ft = Ht*P*Ht'`, draws only
