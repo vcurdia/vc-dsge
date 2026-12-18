@@ -24,7 +24,7 @@ before stopping.**
 | WP | Status | Notes |
 |---|---|---|
 | setup | done 2026-12-17 | branches, worktrees, design doc, progress file, `test/redesign/setpath_redesign.m` |
-| 0 fixtures | in progress | mydsge done 2026-12-17 (`test/redesign/fixtures/MANIFEST.md`); next perceived-policy-rule `nk1yjtbl` SPFCPI, then sim-scenarios ELB |
+| 0 fixtures | done 2026-12-17 | mydsge, perceived-policy-rule `nk1yjtbl` SPFCPI, sim-scenarios ELB; see `test/redesign/fixtures/MANIFEST.md`. Checks must run single-threaded |
 | 1 perfectforesightree | not started | now in vc-dsge (`perfectforesightree.m`, repo root), moved from vc-tools on `main` 2026-12-17; can run in parallel (background agent) |
 | 2 staged solveree | not started | |
 | 3 kalmanfilter | not started | |
@@ -55,13 +55,21 @@ before stopping.**
   only as a deliberate, separately tested change.
 
 ## Next steps
-1. WP0, generating fixtures from `main`
-   (`test/redesign/fixtures/`, with a `MANIFEST.md` of commit hashes, file
-   list and generating script). Start with `example/mydsge`, then
-   perceived-policy-rule `nk1yjtbl` SPFCPI (spec and estdraws), then the
-   sim-scenarios spec.
-2. WP1 in the background (`perfectforesightree.m` in vc-dsge), WP2 in the
-   foreground.
+1. WP1 (`perfectforesightree.m`, vc-dsge root) in the background, WP2
+   (staged `solveree`) in the foreground.
+2. First write the shared compatibility check (`test/redesign/check_wp0.m`
+   or similar): loads each fixture, recomputes with the redesign path and
+   `maxNumCompThreads(1)`, and compares bitwise (hashes via
+   `wp0_matshash.m` for ppr). The one-off checks used in WP0 are in
+   `work/` (`check_mydsge.m`, `ppr/estimation/chk2.m`).
+
+## Rules learned in WP0
+- Bitwise checks: same machine and `maxNumCompThreads(1)`. MKL results
+  depend on the thread count (ppr: 1e-15 in G1, 1e-9 in postlpdf).
+- Test prior samples: small `NDraws` (100–1000) in a parallel pool, never
+  the serial 10000 default (Vasco, 2026-12-17).
+- perceived-policy-rule's current setup differs from the estimated one;
+  use the setup at `7f90af3` for the `nk1yjtbl` fixtures.
 
 ## Log
 - 2026-12-17: setup. Branches created from `main` (vc-dsge `a72dd06`,
@@ -85,3 +93,12 @@ before stopping.**
   (404 draws: postlpdf, priorlpdf, loglh, solveree x2, dksmoother, irf,
   perfectforesightree ELB cases A/B). Found: prior+loglh differs from
   postlpdf by up to 1.5e-11 (summation order), confirming rule 4.
+- 2026-12-17: WP0 done. perceived-policy-rule `nk1yjtbl` fixture: the
+  current setup (`55b35cc`, rn5y fix) builds a different model than the one
+  estimated, so mats is regenerated from the setup at `7f90af3`; its
+  structural matrices equal the HPC ones bitwise (solution 4.9e-15 apart:
+  other machine). sim-scenarios ELB fixture from `makesim` with
+  `CheckELB = 1` (ELB binds in all three policies). Found that bitwise
+  reproduction needs `maxNumCompThreads(1)`; all three fixtures were
+  regenerated single-threaded and verified. Prior sample cut to 1000 draws
+  in parallel after Vasco pointed out the serial 10000 default.

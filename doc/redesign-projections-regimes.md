@@ -172,7 +172,10 @@ suffix. So there are no tokens like `x_tS`.
    `sims/kf/kf.m`, e.g. a function in the package or under `private/`.
 6. `perfectforesightree` keeps its signature and outputs (REE sequences equal
    to 1e-10).
-7. Never modify the main checkouts or `main`. Never merge or tag until Vasco
+7. Bitwise comparisons run on the same machine with
+   `maxNumCompThreads(1)` (MKL results depend on the thread count; found
+   in WP0). See `test/redesign/fixtures/MANIFEST.md`.
+8. Never modify the main checkouts or `main`. Never merge or tag until Vasco
    says so (WP7).
 
 ## 6. Design

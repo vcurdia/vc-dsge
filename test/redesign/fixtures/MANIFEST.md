@@ -5,6 +5,21 @@ packages must reproduce them: bitwise for `postlpdf`/`loglh`/`solveree`
 fields, `irf` and `dksmoother`; byte-identical `mats_*.m` apart from line 3
 (`% Created: ...`); 1e-10 for `perfectforesightree` REE sequences and paths.
 
+**Single-threaded, same machine.** All fixtures were generated with
+`maxNumCompThreads(1)` (or in `parfor` workers, which are single-threaded)
+on Vasco's workstation. MKL results depend on the thread count: for the
+61-state perceived-policy-rule model a multi-threaded rerun differs at
+~1e-15 (solution) / ~1e-9 (likelihood), while `maxNumCompThreads(1)`
+reproduces every value bitwise. (`mydsge` is small enough to match at any
+thread count.) So every compatibility check must call
+`maxNumCompThreads(1)` first, on this machine. RNG is not involved: the
+draws `X` are stored, and the only random step (`dksmoother` draws) is
+seeded right before each call.
+
+**Prior samples for tests:** use a small `NDraws` (100–1000), in a parallel
+pool; the 10000 default is serial under the projects' `setpath`
+(`Pool.AutoCreate = false`) and takes many minutes for a large model.
+
 ## mydsge (`fixtures/mydsge/`)
 
 Generated 2026-12-17, MATLAB R2024a Update 7.
@@ -58,9 +73,48 @@ Observations:
   `p = prior; p = p + lh_t ...; p = p - norm` to be bitwise (rule 4).
 - fast-JW vs gensysvb `G1`: max difference 3.3e-12.
 
-## perceived-policy-rule `nk1yjtbl` SPFCPI
+## perceived-policy-rule `nk1yjtbl` SPFCPI (`fixtures/ppr/`)
 
-Not yet generated.
+Spec `nk1yjtbl-rn5yHLW-cpih-rf4SEP-pfSPFCPI-he-1987q1-2019q4` (47 params,
+41 estimated, 61 states, 16 observables, T=132). Generated 2026-12-17 with
+the same main commits as above; perceived-policy-rule
+`3be4c79bc0be271418ad519a8f9d12b292f2787c` (clean).
+
+Sources:
+- Estimated model (data, prior, posterior): the project's
+  `estimation-results/<spec>.mat` and `<spec>-mcmc-redux.mat` (HPC, Sep 2026).
+- Its `mats_*.m` isn't on this machine, so it is regenerated with main's
+  `genmats` from the setup **at commit `7f90af3` (2026-09-25)**, the
+  version the spec was estimated with. The current setup (`55b35cc`,
+  2026-12-16, "Fix rn5y/rn5yp definitions") builds a *different* model
+  (Gamma0 differs by up to 0.95 at the same parameters), so it must not be
+  used. In the scratch copy, `initializeprior` uses `'NDraws',100` (doesn't
+  affect mats). Steps are in the header of `test/redesign/wp0_ppr_fixtures.m`.
+- Check 0 (in the script, errors if it fails): at `Param.Values`, the
+  regenerated mats reproduces the HPC setup's `Gamma0..3`, `ObsEq`, `AuxEq`
+  **bitwise**; the gensys solution differs by 4.9e-15 (HPC vs workstation).
+
+Run: `cd test/redesign/work/ppr/estimation; matlab -batch "setpath;
+addpath('../../..'); wp0_ppr_fixtures"` (1.5 min, 6 workers).
+
+Files (committed):
+- `wp0_ppr.mat` (5.8 MB): `info` (commits, `which`, prior sample stats),
+  `Check0`, `X` (47 x 401: `Param.Values`, 200 prior draws from a fresh
+  1000-draw prior sample made on a copy of the model, 200 posterior draws
+  from the redux; seed `rng(20261217,'twister')`), `Set`, `PostLPDF`,
+  `PriorLPDF`, `LogLH`, `Status`, `StatusFast`, `Hash`/`HashFast`
+  (SHA-256 per draw of `solveree` / `FastGensys=1` outputs, via
+  `test/redesign/wp0_matshash.m`), full `MatsKeep`/`MatsFastKeep` for 20
+  draws (`keep`), `DK` (3 posterior draws, seeds 1001–1003), `IRFOut`
+  (5 posterior draws).
+- `mats_nk1yjtbl_..._1987q1_2019q4.m`: the regenerated mats.
+
+Uncommitted: `work/ppr/wp0_ppr_full.mat` (all Mats), the regenerated spec
+folder and prior sample.
+
+Observations: all 401 draws give a finite `postlpdf`; fast-JW solves all
+401. `priorlpdf + loglh` vs `postlpdf`: up to 1.9e-9 apart, exact in only
+167/401 (summation order, rule 4).
 
 ## sim-scenarios ELB (`fixtures/simscen/`)
 

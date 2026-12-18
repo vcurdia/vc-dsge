@@ -13,6 +13,7 @@
 %% Preamble
 clear all
 setpath
+maxNumCompThreads(1); % WP0: single-threaded for bitwise reproducibility
 rng(0)
 tt = TimeTracker;
 

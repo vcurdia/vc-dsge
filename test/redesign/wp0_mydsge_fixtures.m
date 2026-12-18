@@ -24,6 +24,11 @@ function wp0_mydsge_fixtures()
 %
 % Created: 2026-12-17 (redesign WP0)
 
+%% Single-threaded: MKL results depend on the thread count, so all
+% fixtures and compatibility checks run with one computational thread
+% (parfor workers already do).
+maxNumCompThreads(1);
+
 %% Paths and checks
 home = char(java.lang.System.getProperty('user.home'));
 here = fileparts(mfilename('fullpath'));               % test/redesign
