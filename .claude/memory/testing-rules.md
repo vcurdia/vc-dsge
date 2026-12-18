@@ -20,3 +20,9 @@ metadata:
   single-threaded. Different machines (HPC vs workstation) differ at
   ~1e-15 regardless. Not an RNG issue. Found in redesign WP0, see
   [[redesign-plan]] and `test/redesign/fixtures/MANIFEST.md`.
+- **Background agents need a hand-made worktree.** The Agent tool's
+  `isolation: worktree` creates the worktree inside the main checkout
+  (`~/matlab/vc-dsge/.claude/worktrees/`), which breaks the rule to never
+  touch the main checkouts. **How to apply:** `git worktree add
+  ~/matlab/vc-dsge-<task> <branch>` and give the agent that path. Found
+  2026-12-17 (WP1).

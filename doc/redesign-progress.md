@@ -14,6 +14,12 @@ before stopping.**
   `/add-dir ~/notes/unrestricted ~/unrestricted/perceived-policy-rule ~/unrestricted/sim-scenarios`
   (`~/matlab/vc-tools-redesign` is no longer needed: `perfectforesightree`
   moved into vc-dsge on 2026-12-17).
+- Background agents: do NOT use the Agent tool's `isolation: worktree`.
+  It puts the worktree inside the main checkout
+  (`~/matlab/vc-dsge/.claude/worktrees/`), which the WP1 agent did
+  (removed 2026-12-17; the main checkout is clean). Instead create a worktree
+  by hand, e.g. `git -C ~/matlab/vc-dsge-redesign worktree add
+  ~/matlab/vc-dsge-<task> <branch>`, and point the agent at it.
 - MATLAB: `matlab -nodisplay -nosplash -batch "..."`. For redesign tests, call
   the project's `setpath`, then `test/redesign/setpath_redesign.m`, in a fresh
   session. For WP0 fixtures, use the main path only (the project's

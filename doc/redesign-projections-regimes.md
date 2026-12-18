@@ -224,8 +224,24 @@ Mats = obj.fullsolution(Mats);    % gbar, g1, g2
   `kalmanfilter` interface able to take an `R` later.
 
 ### 6.3 Projections (Tier 2, part 1)
-Declarations in the setup (API to finalize at the start of WP4; this is the
-proposal):
+Declarations in the setup. **Decided (Vasco, 2026-12-17):**
+- **One `Regime` struct for all regimes.** A switched-regime submodel is
+  `model.Regime.S.Model` (a full `DSGE.Model` with the same `Param` list,
+  saved inside the spec) plus `model.Regime.S.StateMap` (exceptions only).
+  WP5's regimes of the same model use the same struct, with `.StateEq` row
+  replacements by equation label instead of `.Model`. Alternatives
+  considered: a separate `SubModel` property for projections (keeps the two
+  features apart, but two places to list regimes), and S declared as row
+  replacements + parameter overrides built by vc-dsge (less to maintain in
+  setups, but less flexible: S may differ in more than rows).
+- **Projections are a cell table** `model.Projections = {name, base,
+  regime, horizons, weights; ...}`, like the `Param`/`StateVar` tables.
+  Horizon-1 names are used as `xp_tF` (`xp_t` = the base variable);
+  multi-horizon names only as `pif4p_t`; weights a scalar (all horizons)
+  or a vector the length of the horizons. Alternative considered: an
+  `addprojection(...)` method per projection (more explicit and
+  extensible, but unlike the setup style).
+
 ```matlab
 model.Regime.S.Model    = sub;                  % DSGE.Model, same Param list
 model.Regime.S.StateMap = {'xim','ximp'; 'pistar','pistarp'; ...
