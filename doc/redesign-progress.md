@@ -25,8 +25,8 @@ before stopping.**
 |---|---|---|
 | setup | done 2026-12-17 | branches, worktrees, design doc, progress file, `test/redesign/setpath_redesign.m` |
 | 0 fixtures | done 2026-12-17 | mydsge, perceived-policy-rule `nk1yjtbl` SPFCPI, sim-scenarios ELB; see `test/redesign/fixtures/MANIFEST.md`. Checks must run single-threaded |
-| 1 perfectforesightree | not started | now in vc-dsge (`perfectforesightree.m`, repo root), moved from vc-tools on `main` 2026-12-17; can run in parallel (background agent) |
-| 2 staged solveree | not started | |
+| 1 perfectforesightree | in progress (background agent, own worktree) | `perfectforesightree.m` at vc-dsge root; merge its branch when done |
+| 2 staged solveree | done 2026-12-17, review pending | stages `evalmats`, `presolve`, `solvegensys`, `postsolve`, `kfmats`, `fullsolution`; hooks `PreSolveFcn`/`PostSolveFcn`; check_wp0 17/17 + simscen bitwise; `wp2_check_stages` 13/13 |
 | 3 kalmanfilter | not started | |
 | 4 projections | not started | finalize the declaration API first (design §6.3) |
 | 5 regimes + pfsim | not started | port the *current* `ModelSim` ELB code (check sim-scenarios commits since the WP0 fixture hash) |
@@ -102,3 +102,10 @@ before stopping.**
   reproduction needs `maxNumCompThreads(1)`; all three fixtures were
   regenerated single-threaded and verified. Prior sample cut to 1000 draws
   in parallel after Vasco pointed out the serial 10000 default.
+- 2026-12-17: shared checks `check_wp0` / `check_wp0_simscen` written and
+  passing on main and branch. WP1 started as a background agent in its own
+  worktree. WP2 implemented: `solveree` is now a driver over six stage
+  methods (code moved verbatim; the `KFInitState` quirk kept), plus
+  `PreSolveFcn`/`PostSolveFcn` (empty defaults; pre may edit rows, post may
+  not touch REE/StateEq; size and NaN guards). All compatibility checks
+  bitwise; stage/hook tests 13/13.

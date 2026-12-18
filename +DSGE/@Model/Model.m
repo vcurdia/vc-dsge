@@ -239,6 +239,14 @@ classdef Model < matlab.mixin.Copyable
         KFInitState
         KFInitVariance
         GensysOptions
+
+        % Optional solveree hooks (redesign WP2): names (char) of functions
+        % with signature Mats = f(obj,x,Mats,op). PreSolveFcn runs before
+        % gensys and may edit StateEq/ObsEq/AuxEq rows; PostSolveFcn runs
+        % after gensys and may edit only ObsEq/AuxEq rows. Empty = no-op.
+        % See solveree, presolve, postsolve.
+        PreSolveFcn = ''
+        PostSolveFcn = ''
 %         NumSolvePrecision = 1e-6;
 %         NumSolveMaxIterations = 500;
 
