@@ -249,6 +249,24 @@ classdef Model < matlab.mixin.Copyable
         % and guard errors in presolve/postsolve signal a programming bug.
         PreSolveFcn char = ''
         PostSolveFcn char = ''
+
+        % Regimes (redesign WP4/WP5). Struct with one field per regime
+        % label. A switched-regime submodel for projections:
+        %   Regime.S.Model    = sub;   % DSGE.Model, same Param list,
+        %                              % genmats already run
+        %   Regime.S.StateMap = {'subname','actualname'; ...}; % exceptions
+        %                              % to the identity-by-name map
+        % Empty (default) = no regimes.
+        Regime = []
+
+        % Projections (redesign WP4): cell table, one row per projection,
+        %   {name, base, regime, horizons, weights}
+        % regime 'A' = actual model (ObsEq/AuxEq only), else a Regime label.
+        % Horizon-1 names are used as name_tF (and name_t = base_t);
+        % multi-horizon names only as name_t (weighted sum over horizons).
+        % weights: scalar (all horizons) or a vector like horizons.
+        % Empty (default) = no projections; see genmats, presolve, postsolve.
+        Projections = {}
 %         NumSolvePrecision = 1e-6;
 %         NumSolveMaxIterations = 500;
 

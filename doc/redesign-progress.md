@@ -31,10 +31,10 @@ before stopping.**
 |---|---|---|
 | setup | done 2026-12-17 | branches, worktrees, design doc, progress file, `test/redesign/setpath_redesign.m` |
 | 0 fixtures | done 2026-12-17 | mydsge, perceived-policy-rule `nk1yjtbl` SPFCPI, sim-scenarios ELB; see `test/redesign/fixtures/MANIFEST.md`. Checks must run single-threaded |
-| 1 perfectforesightree | in progress (background agent, own worktree) | `perfectforesightree.m` at vc-dsge root; merge its branch when done |
+| 1 perfectforesightree | done 2026-12-17, merged (`b9e2e93`) | LU + pinv fallback + terminal skip + cache, 6–16x faster; Vasco accepted the LU+skip default; sim-scenarios check now: ELB sequences identical, States/SDecomp/WelfareStatesCE ≤ 1e-8 (old pinv code is the inaccurate one, vpa-checked); bitwise old behaviour via `'RcondTol',inf,'SkipTerminal',0` |
 | 2 staged solveree | done 2026-12-17 | stages `evalmats`, `presolve`, `solvegensys`, `postsolve`, `kfmats`, `fullsolution` (Hidden); hooks `PreSolveFcn`/`PostSolveFcn` (char); independent review: no behavior difference, guard fixes applied; check_wp0 17/17 + simscen bitwise |
 | 3 kalmanfilter | done 2026-12-17 | `kalmanfilter` method (`LH0`, `KeepStates`), vendored `private/kfstep.m`; postlpdf/loglh bitwise (check_wp0 17/17); SMC smoke run identical on main and branch; `wp2_check_stages` 20/20 |
-| 4 projections | not started | finalize the declaration API first (design §6.3) |
+| 4 projections | in progress (WIP, untested) | API decided (one `Regime` struct, `Projections` cell table). WIP: `Regime`/`Projections` properties in Model.m; genmats hooks calling private `genmatsprojdecl`/`genmatsprojcheck`/`genmatsprojwrite` (NOT YET WRITTEN; the no-projection path is unchanged); presolve/postsolve projection code not started |
 | 5 regimes + pfsim | not started | port the *current* `ModelSim` ELB code (check sim-scenarios commits since the WP0 fixture hash) |
 | 6 docs/examples | not started | |
 | 7 merge/adopt | not started | only when Vasco says so; no jobs running |
@@ -65,10 +65,23 @@ before stopping.**
   only as a deliberate, separately tested change.
 
 ## Next steps
-1. WP1: merge the background agent's branch when it reports (review it
-   first; rerun check_wp0 + check_wp0_simscen after the merge).
-   WP4 (projections): finalize the declaration API first (design §6.3) —
-   needs Vasco's input before coding.
+1. **Rerun the post-merge checks** (they were running when the session
+   stopped on 2026-12-17): `check_wp0`, `check_wp0_simscen(1)` (new
+   tolerances), `wp1_simscen_compare('pinv',<repo>)` (must be bitwise),
+   `wp1_check_pfree` (needs `work/wp1_simscen_calls.mat`, copied from
+   `work/wp1-agent/`). Logs go to `work/check_wp1m*.log`.
+2. WP4: write the three private genmats helpers (`genmatsprojdecl`:
+   validate declarations, symbol names, `_tL`/`_tF` misuse symbols,
+   horizon-1 aliases, BaseIdx and the sub->actual state map per regime;
+   `genmatsprojcheck`: error on misuse symbols and nonlinear terms;
+   `genmatsprojwrite`: emit `Mats.Proj` = Names, Base, Regime, Horizons,
+   Weights, BaseIdx, Map, StateEq/ObsEq/AuxEq coefficient matrices,
+   `StaticRows = cv`). Then presolve (regime S: solve the submodel, C =
+   S_z sum_h w_h G^h M plus the GBar constant; forward rows Gamma1 += a*C,
+   static rows Gamma0 -= a*C, GammaBar += a*c; ObsEq H/HBar, AuxEq
+   Phi/PhiBar) and postsolve (regime A, G1 of the actual model, ObsEq/AuxEq
+   only). Then the P0–P6 tests of design §7, and P0 (byte-identical mats
+   for mydsge and ppr) first.
 2. **Every WP must pass** (fresh sessions):
    `cd test/redesign/work/mydsge-main; matlab -batch "setpath; addpath('../..'); setpath_redesign; check_wp0"`
    (17 checks, bitwise; ~5 min) and
@@ -129,3 +142,11 @@ before stopping.**
   programming bugs and stop the run). WP3 done: `kalmanfilter` with `LH0`
   keeps postlpdf bitwise; kf vendored as `private/kfstep.m`; SMC smoke
   (400 particles) identical on main and branch, log-MDD -399.9987448261.
+- 2026-12-17 (evening): WP1 agent finished (its worktree had been created
+  inside the main checkout by the Agent tool; removed, main checkout clean,
+  branch kept). Its claims rechecked independently in
+  `~/matlab/vc-dsge-wp1-review` (a temporary worktree; can be removed with
+  `git worktree remove`). Vasco accepted the LU+skip default; merged;
+  `check_wp0_simscen` tolerances updated. WP4 API decided and recorded
+  (design §6.3, notes); WP4 code started (WIP commit). Session stopped
+  while the post-merge checks were running.

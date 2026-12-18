@@ -1,4 +1,4 @@
-function check_wp0_simscen(useRedesign,dsgeDir)
+function check_wp0_simscen(useRedesign,dsgeDir,tolPath)
 
 % check_wp0_simscen
 %
@@ -9,6 +9,15 @@ function check_wp0_simscen(useRedesign,dsgeDir)
 % the ELB regime sequences (identical) and the other outputs (max abs diff,
 % bitwise flag). Errors if a check fails.
 %
+% Tolerances (decided by Vasco, 2026-12-17, with WP1): RegIdx/ELBCheck must
+% be identical; States, SDecomp and WelfareStatesCE within tolPath
+% (default 1e-8), because WP1's LU solve is more accurate than the old
+% per-period pinv on these near-singular period systems (old error up to
+% 2e-8 vs a vpa reference, new within 7.4e-11; doc/redesign-wp1-notes.md);
+% all other outputs within 1e-10. The old code is still reproduced BITWISE
+% by perfectforesightree(...,'RcondTol',inf,'SkipTerminal',0), checked by
+% wp1_simscen_compare.
+%
 % Usage (fresh session; the driver itself calls the project's setpath):
 %   matlab -batch "addpath('<repo>/test/redesign'); check_wp0_simscen(1)"
 %   check_wp0_simscen(0)            % main path (sanity check)
@@ -18,6 +27,7 @@ function check_wp0_simscen(useRedesign,dsgeDir)
 
 if nargin<1, useRedesign = 1; end
 if nargin<2, dsgeDir = ''; end
+if nargin<3 || isempty(tolPath), tolPath = 1e-8; end
 here = fileparts(mfilename('fullpath'));
 simDir = fullfile(here,'work','simscen','sim');
 src = fileread(fullfile(here,'fixtures','simscen','makesim_wp0.m'));
@@ -41,15 +51,17 @@ N = load(outFile); N = N.fx;
 F = load(fullfile(here,'fixtures','simscen','wp0_simscen_fixture.mat')); F = F.fx;
 okReg = isequal(N.RegIdx,F.RegIdx) && isequal(N.ELBCheck,F.ELBCheck);
 fn = {'States','IRF','SDecomp','WelfareCE','WelfarePiE','Variance','WelfareStatesCE'};
-fprintf('\n%-16s %-12s %s\n','field','max|diff|','bitwise');
+pathFields = {'States','SDecomp','WelfareStatesCE'};
+fprintf('\n%-16s %-12s %-8s %s\n','field','max|diff|','bitwise','tol');
 okAll = okReg; 
 for k=1:numel(fn)
     a = N.(fn{k}); b = F.(fn{k});
     if ~isequal(size(a),size(b)), d = inf; else, d = max(abs(a(:)-b(:)),[],'omitnan'); end
     if isempty(d), d = 0; end
     bw = isequaln(a,b);
-    fprintf('%-16s %-12.3g %d\n',fn{k},d,bw);
-    okAll = okAll && (bw || d<=1e-10);
+    tol = 1e-10; if ismember(fn{k},pathFields), tol = tolPath; end
+    fprintf('%-16s %-12.3g %-8d %.0e\n',fn{k},d,bw,tol);
+    okAll = okAll && (bw || d<=tol);
 end
 fprintf('RegIdx/ELBCheck identical: %d\n',okReg);
 if ~okAll, error('check_wp0_simscen: FAILED'), end

@@ -84,6 +84,27 @@ for j=1:obj.ShockVar.N
     ShockVar_t(j) = eval(vj);
 end
 
+%% Projections (redesign WP4): symbols and declarations
+nProj = size(obj.Projections,1);
+if nProj>0
+    [Proj,ProjSymNames,ProjBadNames,ProjAlias] = genmatsprojdecl(obj);
+    for jp=1:nProj
+        if ~isempty(ProjAlias{jp})
+            % horizon-1 name: name_t is the base variable itself
+            eval(sprintf('%s_t = %s_t;',Proj.Names{jp},ProjAlias{jp}))
+        end
+    end
+    vcsym(ProjSymNames{:},ProjBadNames{:})
+    ProjSym = sym(zeros(1,nProj));
+    for jp=1:nProj
+        ProjSym(jp) = eval(ProjSymNames{jp});
+    end
+    ProjBad = sym(zeros(1,numel(ProjBadNames)));
+    for jb=1:numel(ProjBadNames)
+        ProjBad(jb) = eval(ProjBadNames{jb});
+    end
+end
+
 %% Aux Var and Eq
 if obj.AuxVar.N>0
     nEq = length(obj.AuxEq);
@@ -251,7 +272,14 @@ if obj.ObsVar.N>0
     fprintf(fid,'\n%% Observation equations\n');
     H0 = -jacobian(ObsEq,ObsVar_t);
     H = jacobian(ObsEq,StateVar_t);
+    if nProj>0
+        ProjObsA = jacobian(ObsEq,ProjSym);
+        genmatsprojcheck(ObsEq,ProjBad,ProjBadNames,'Obs',fid)
+        HBar = simplify(ObsEq-H*StateVar_t.'+H0*ObsVar_t.'-ProjObsA*ProjSym.');
+        ProjObsA = H0\ProjObsA;
+    else
     HBar = simplify(ObsEq-H*StateVar_t.'+H0*ObsVar_t.');
+    end
 %     SymMats.ObsEq.HBar = H0\jacobian(ObsEq,one);
     SymMats.ObsEq.HBar = H0\HBar;
     SymMats.ObsEq.H = H0\H;
@@ -304,11 +332,28 @@ SymMats.StateEq.Gamma0 = -jacobian(StateEq,StateVar_tF);
 SymMats.StateEq.Gamma1 = jacobian(StateEq,StateVar_t);
 SymMats.StateEq.Gamma4 = jacobian(StateEq,StateVar_tL);
 SymMats.StateEq.Gamma2 = jacobian(StateEq,ShockVar_t);
+if nProj>0
+SymMats.StateEq.GammaBar = [];
+ProjStateA = jacobian(StateEq,ProjSym);
+genmatsprojcheck(StateEq,ProjBad,ProjBadNames,'State',fid)
+iA = find(strcmp(Proj.Regime,'A'));
+if any(any(ProjStateA(:,iA)~=0))
+    fclose(fid);
+    error('Actual-model (regime A) projections can only be used in ObsEq/AuxEq, not in StateEq.')
+end
+SymMats.StateEq.GammaBar = simplify(StateEq ...
+    + SymMats.StateEq.Gamma0*StateVar_tF.' ...
+    - SymMats.StateEq.Gamma1*StateVar_t.' ...
+    - SymMats.StateEq.Gamma4*StateVar_tL.' ...
+    - SymMats.StateEq.Gamma2*ShockVar_t.' ...
+    - ProjStateA*ProjSym.');
+else
 SymMats.StateEq.GammaBar = simplify(StateEq ...
     + SymMats.StateEq.Gamma0*StateVar_tF.' ...
     - SymMats.StateEq.Gamma1*StateVar_t.' ...
     - SymMats.StateEq.Gamma4*StateVar_tL.' ...
     - SymMats.StateEq.Gamma2*ShockVar_t.');
+end
 idxEq = ( any(SymMats.StateEq.Gamma0~=0,2) ...
           & any(SymMats.StateEq.Gamma4~=0,2) );
 if any(idxEq)
@@ -353,7 +398,14 @@ if obj.AuxVar.N>0
     fprintf(fid,'\n%% Auxiliary equations matrices\n');
     SymMats.AuxEq.PhiBar = [];
     SymMats.AuxEq.Phi = jacobian(AuxEq,StateVar_t);
+    if nProj>0
+        ProjAuxA = jacobian(AuxEq,ProjSym);
+        genmatsprojcheck(AuxEq,ProjBad,ProjBadNames,'Aux',fid)
+        SymMats.AuxEq.PhiBar = simplify(AuxEq - SymMats.AuxEq.Phi*StateVar_t.' ...
+                                        - ProjAuxA*ProjSym.');
+    else
     SymMats.AuxEq.PhiBar = simplify(AuxEq - SymMats.AuxEq.Phi*StateVar_t.');
+    end
     MatNames = {'PhiBar','Phi'};
     nCols = [1,obj.StateVar.N,obj.ShockVar.N,obj.StateVar.N,obj.StateVar.N];
     for jM=1:length(MatNames)
@@ -377,6 +429,14 @@ if obj.AuxVar.N>0
 else
     fprintf(fid,'Mats.AuxEq.PhiBar = [];\n');
     fprintf(fid,'Mats.AuxEq.Phi = [];\n');
+end
+
+% projections block (redesign WP4); nothing is written without projections
+if nProj>0
+    if obj.ObsVar.N==0, ProjObsA = sym(zeros(0,nProj)); end
+    if obj.AuxVar.N==0, ProjAuxA = sym(zeros(0,nProj)); end
+    genmatsprojwrite(fid,Proj,ProjStateA,ProjObsA,ProjAuxA,...
+                     [StateVar_t,StateVar_tF,StateVar_tL,ProjSym])
 end
 
 % close file
