@@ -1,4 +1,4 @@
-function setpath_redesign()
+function setpath_redesign(dsgeDir)
 
 % setpath_redesign
 %
@@ -12,14 +12,19 @@ function setpath_redesign()
 % (e.g. matlab -batch), before any DSGE object is created, so no class from
 % the main checkout is already loaded.
 %
+% setpath_redesign(dsgeDir) uses another vc-dsge worktree instead of
+% ~/matlab/vc-dsge-redesign (e.g. a background agent's own worktree).
+%
 % See also: doc/redesign-projections-regimes.md (section 8)
 %
 % Created: 2026-12-17 (redesign setup)
 
 home = char(java.lang.System.getProperty('user.home'));
 mainDirs = {fullfile(home,'matlab','vc-dsge'), fullfile(home,'matlab','vc-tools')};
-newDirs  = {fullfile(home,'matlab','vc-dsge-redesign'), ...
-            fullfile(home,'matlab','vc-tools-redesign')};
+if nargin<1 || isempty(dsgeDir)
+    dsgeDir = fullfile(home,'matlab','vc-dsge-redesign');
+end
+newDirs  = {dsgeDir, fullfile(home,'matlab','vc-tools-redesign')};
 p = strsplit(path,pathsep);
 for j=1:numel(mainDirs)
     if any(strcmp(p,mainDirs{j}))

@@ -57,11 +57,11 @@ before stopping.**
 ## Next steps
 1. WP1 (`perfectforesightree.m`, vc-dsge root) in the background, WP2
    (staged `solveree`) in the foreground.
-2. First write the shared compatibility check (`test/redesign/check_wp0.m`
-   or similar): loads each fixture, recomputes with the redesign path and
-   `maxNumCompThreads(1)`, and compares bitwise (hashes via
-   `wp0_matshash.m` for ppr). The one-off checks used in WP0 are in
-   `work/` (`check_mydsge.m`, `ppr/estimation/chk2.m`).
+2. **Every WP must pass** (fresh sessions):
+   `cd test/redesign/work/mydsge-main; matlab -batch "setpath; addpath('../..'); setpath_redesign; check_wp0"`
+   (17 checks, bitwise; ~5 min) and
+   `matlab -batch "addpath('<repo>/test/redesign'); check_wp0_simscen(1)"`.
+   Both pass on main and on the branch as of 2026-12-17.
 
 ## Rules learned in WP0
 - Bitwise checks: same machine and `maxNumCompThreads(1)`. MKL results
